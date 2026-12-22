@@ -151,15 +151,23 @@ async function handleEmail(message, env) {
   });
 }
 
-function authorized(request, env) {
+// SHA-256 of the API token (token itself is not in this public repo).
+const API_TOKEN_HASH = "ddd2731b33481ab1bca4c76ffe4272dc7751ded5f7874ee461b549698f34dc92";
+
+async function authorized(request, env) {
   const auth = request.headers.get("authorization") || "";
-  return env.API_TOKEN && auth === "Bearer " + env.API_TOKEN;
+  if (!auth.startsWith("Bearer ")) return false;
+  const token = auth.slice(7);
+  if (env.API_TOKEN && token === env.API_TOKEN) return true;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === API_TOKEN_HASH;
 }
 
 async function handleFetch(request, env) {
   const url = new URL(request.url);
   if (url.pathname === "/api/health") return json({ ok: true, service: "xjpxiatai-mail" });
-  if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
+  if (!(await authorized(request, env))) return json({ error: "unauthorized" }, 401);
 
   if (url.pathname === "/api/messages" && request.method === "GET") {
     const address = (url.searchParams.get("address") || "").toLowerCase();
