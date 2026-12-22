@@ -1,0 +1,8 @@
+name = "xjpxiatai-mail"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "MAIL_KV"
+id = "3c256a283640484bac08c157f9a2f3b8"
